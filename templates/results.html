@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f1f3f9;
+      font-family: 'Segoe UI', sans-serif;
+      padding-top: 56px; /* height of topbar */
+    }
+    .topbar {
+      height: 56px;
+      background: #343a40;
+    }
+    .topbar .navbar-brand {
+      color: #ffc107;
+      font-weight: bold;
+    }
+    .topbar .nav-link, .topbar .navbar-text {
+      color: #ccc;
+    }
+    .sidebar {
+      background: #343a40;
+      color: #ccc;
+      height: calc(100vh - 56px);
+      position: fixed;
+      top: 56px;
+      left: 0;
+      width: 200px;
+      padding-top: 1rem;
+    }
+    .sidebar .nav-link {
+      color: #ccc;
+      padding: .5rem 1rem;
+    }
+    .sidebar .nav-link:hover {
+      background: #495057;
+      color: #fff;
+    }
+    .content {
+      margin-left: 0;
+    }
+    @media(min-width: 992px) {
+      .content { margin-left: 200px; }
+      .offcanvas-lg { display: none; }
+    }
+    .card {
+      border: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+      border-radius: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <nav class="navbar navbar-dark topbar fixed-top">
+    <div class="container-fluid">
+      <button class="btn btn-dark d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+<a class="navbar-brand ms-2" href="/index">
+ {% if user.usertype == 'admin' %}
+  Admin Portal
+{% elif user.usertype == 'lecturer' %}
+  Lecturer Portal
+{% else %}
+  Student Portal
+{% endif %}
+
+</a>
+      <div class="dropdown ms-auto me-3">
+        <a class="navbar-text dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          {{ user.name }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="/logout">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start offcanvas-lg sidebar" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header d-lg-none">
+      <h5 class="offcanvas-title text-warning">Menu</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      <nav class="nav flex-column">
+        <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+<a class="nav-link" href="/logout">🚪 Logout</a>
+
+
+      </nav>
+    </div>
+  </div>
+
+  <!-- Static Sidebar for lg+ -->
+  <div class="d-none d-lg-block sidebar">
+    <nav class="nav flex-column">
+      <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+<a class="nav-link" href="/logout">🚪 Logout</a>
+
+    </nav>
+  </div>
+
+  {% if user.usertype == 'lecturer' %}
+<!-- for admin -->
+  <main class="content p-4">
+    <h3>Welcome, {{ user.name }} 👋</h3>
+
+   
+  </main>
+
+  {% elif user.usertype == 'user' %}
+
+
+<!-- for user -->
+
+ <main class="content p-4">
+  <h3>Welcome, {{ user.name }} 👋</h3>
+
+  {% if tests %}
+    <div class="mt-4">
+      <h5 class="fw-bold mb-3">📚 Your Available Tests</h5>
+      <div class="list-group shadow-sm">
+        {% for test in tests %}
+          <a href="/assignments/{{ test[0] }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="mb-1">{{ test[1] }}</h6>
+              <small class="text-muted">Course: {{ test[3] }}</small><br>
+              <small class="text-muted">Date: {{ test[2] }}</small>
+            </div>
+            <span class="badge bg-primary">View</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <div class="alert alert-info mt-4">You are not enrolled in any courses or no tests available yet.</div>
+  {% endif %}
+</main>
+
+
+  {% endif %}
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

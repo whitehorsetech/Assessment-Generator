@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f1f3f9;
+      font-family: 'Segoe UI', sans-serif;
+      padding-top: 56px; /* height of topbar */
+    }
+    .topbar {
+      height: 56px;
+      background: #343a40;
+    }
+    .topbar .navbar-brand {
+      color: #ffc107;
+      font-weight: bold;
+    }
+    .topbar .nav-link, .topbar .navbar-text {
+      color: #ccc;
+    }
+    .sidebar {
+      background: #343a40;
+      color: #ccc;
+      height: calc(100vh - 56px);
+      position: fixed;
+      top: 56px;
+      left: 0;
+      width: 200px;
+      padding-top: 1rem;
+    }
+    .sidebar .nav-link {
+      color: #ccc;
+      padding: .5rem 1rem;
+    }
+    .sidebar .nav-link:hover {
+      background: #495057;
+      color: #fff;
+    }
+    .content {
+      margin-left: 0;
+    }
+    @media(min-width: 992px) {
+      .content { margin-left: 200px; }
+      .offcanvas-lg { display: none; }
+    }
+    .card {
+      border: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+      border-radius: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <nav class="navbar navbar-dark topbar fixed-top">
+    <div class="container-fluid">
+      <button class="btn btn-dark d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+<a class="navbar-brand ms-2" href="/index">
+  {% if user.usertype == 'admin' %}
+    Admin Portal
+  {% else %}
+    Student Portal
+  {% endif %}
+</a>
+      <div class="dropdown ms-auto me-3">
+        <a class="navbar-text dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          {{ user.name }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="/logout">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start offcanvas-lg sidebar" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header d-lg-none">
+      <h5 class="offcanvas-title text-warning">Menu</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      <nav class="nav flex-column">
+        <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+<a class="nav-link" href="/logout">🚪 Logout</a>
+
+
+      </nav>
+    </div>
+  </div>
+
+  <!-- Static Sidebar for lg+ -->
+  <div class="d-none d-lg-block sidebar">
+    <nav class="nav flex-column">
+      <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+<a class="nav-link" href="/logout">🚪 Logout</a>
+
+    </nav>
+  </div>
+
+  <!-- Main Content -->
+<main class="content p-4">
+  <h3>Welcome, {{ user.name }} 👋</h3>
+  <p class="text-muted">Below is the list of all users:</p>
+
+  <!-- tempdata message -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<!-- search field -->
+<div class="row mt-4">
+  <div class="col-md-6">
+    <div class="position-relative">
+      <span class="position-absolute top-50 translate-middle-y ps-3 text-muted">
+        🔍
+      </span>
+      <input type="text" id="userSearch" class="form-control ps-5" placeholder="Search users by name, email, or phone">
+    </div>
+  </div>
+</div>
+
+  <div class="table-responsive mt-4">
+<table class="table table-bordered table-hover bg-white" id="userTable">
+      <thead class="table-dark">
+        <tr>
+          <th>No</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>User Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ u[0] }}</td>
+          <td>{{ u[1] }}</td>
+          <td>{{ u[2] }}</td>
+<td>
+  <form method="POST" action="/update-usertype">
+  <input type="hidden" name="email" value="{{ u[1] }}">  <!-- u[1] is the email -->
+<select name="usertype" class="form-select" onchange="this.form.submit()">
+  <option value="admin" {% if u[3] == 'admin' %}selected{% endif %}>Admin</option>
+  <option value="user" {% if u[3] == 'user' %}selected{% endif %}>User</option>
+  <option value="lecturer" {% if u[3] == 'lecturer' %}selected{% endif %}>Lecturer</option>
+</select>
+
+</form>
+
+</td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- script for search -->
+<script>
+  const searchInput = document.getElementById('userSearch');
+  const tableBody = document.querySelector('#userTable tbody');
+
+  // Create a "no results" row
+  const noResultsRow = document.createElement('tr');
+  noResultsRow.innerHTML = `<td colspan="5" class="text-center text-muted">No matching users found.</td>`;
+  noResultsRow.style.display = 'none';
+  tableBody.appendChild(noResultsRow);
+
+  searchInput.addEventListener('input', function () {
+    const query = this.value.toLowerCase();
+    const rows = Array.from(tableBody.querySelectorAll('tr:not(:last-child)')); // exclude noResultsRow
+
+    let matchFound = false;
+
+    rows.forEach(row => {
+      const cells = row.querySelectorAll('td');
+      const rowText = Array.from(cells).map(cell => cell.textContent.toLowerCase()).join(' ');
+      const isMatch = rowText.includes(query);
+      row.style.display = isMatch ? '' : 'none';
+      if (isMatch) matchFound = true;
+    });
+
+    // Show or hide the "No results" message
+    noResultsRow.style.display = matchFound ? 'none' : '';
+  });
+</script>
+
+
+
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f1f3f9;
+      font-family: 'Segoe UI', sans-serif;
+      padding-top: 56px; /* height of topbar */
+    }
+    .topbar {
+      height: 56px;
+      background: #343a40;
+    }
+    .topbar .navbar-brand {
+      color: #ffc107;
+      font-weight: bold;
+    }
+    .topbar .nav-link, .topbar .navbar-text {
+      color: #ccc;
+    }
+    .sidebar {
+      background: #343a40;
+      color: #ccc;
+      height: calc(100vh - 56px);
+      position: fixed;
+      top: 56px;
+      left: 0;
+      width: 200px;
+      padding-top: 1rem;
+    }
+    .sidebar .nav-link {
+      color: #ccc;
+      padding: .5rem 1rem;
+    }
+    .sidebar .nav-link:hover {
+      background: #495057;
+      color: #fff;
+    }
+    .content {
+      margin-left: 0;
+    }
+    @media(min-width: 992px) {
+      .content { margin-left: 200px; }
+      .offcanvas-lg { display: none; }
+    }
+    .card {
+      border: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+      border-radius: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <nav class="navbar navbar-dark topbar fixed-top">
+    <div class="container-fluid">
+      <button class="btn btn-dark d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+<a class="navbar-brand ms-2" href="/index">
+{% if user.usertype == 'admin' %}
+  Admin Portal
+{% elif user.usertype == 'lecturer' %}
+  Lecturer Portal
+{% else %}
+  Student Portal
+{% endif %}
+
+</a>
+      <div class="dropdown ms-auto me-3">
+        <a class="navbar-text dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          {{ user.name }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="/logout">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start offcanvas-lg sidebar" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header d-lg-none">
+      <h5 class="offcanvas-title text-warning">Menu</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      <nav class="nav flex-column">
+        <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+<a class="nav-link" href="/logout">🚪 Logout</a>
+
+      </nav>
+    </div>
+  </div>
+
+  <!-- Static Sidebar for lg+ -->
+  <div class="d-none d-lg-block sidebar">
+    <nav class="nav flex-column">
+      <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+<a class="nav-link" href="/logout">🚪 Logout</a>
+
+    </nav>
+  </div>
+
+   {% if user.usertype == 'lecturer' %}
+<!-- for admin -->
+
+  <main class="content p-4">
+    <h3>Welcome, {{ user.name }} 👋</h3>
+ <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show mt-3" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% if user.usertype == 'lecturer' %}
+  <hr class="my-4">
+
+  <h5>📊 Submitted Students</h5>
+  {% if all_submissions %}
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in all_submissions %}
+          <tr>
+            <td>{{ s.name }}</td>
+            <td>{{ s.score }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="text-muted">No submissions yet.</p>
+  {% endif %}
+
+  <h5 class="mt-4">🙋 Not Submitted Yet</h5>
+  {% if unsubmitted_users %}
+    <ul class="list-group">
+      {% for s in unsubmitted_users %}
+        <li class="list-group-item">{{ s[1] }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-muted">All students have submitted.</p>
+  {% endif %}
+{% endif %}
+
+
+    
+  </main>
+
+
+{% elif user.usertype == 'user' %}
+
+
+<!-- for user -->
+
+<main class="content p-4">
+  <!-- Test Title -->
+  <div class="mb-4">
+    <h3 class="fw-bold">{{ test[1] }}</h3>
+    {% if test[2] %}
+      <p class="text-muted">{{ test[2] }}</p>
+    {% endif %}
+    <small class="text-secondary">Created: {{ test[3] }}</small>
+  </div>
+
+  {% if has_submitted %}
+    <!-- User has already submitted the test -->
+    <div class="alert alert-info">
+      <h4 class="mb-2">✅ You have already submitted this test.</h4>
+      <p>Your Score: <strong>{{ score }}</strong></p>
+      <p>{{ remark }}</p>
+    </div>
+
+    <div class="mt-4">
+      <h5 class="fw-bold mb-3">📝 Your Answers Review</h5>
+      <div class="row row-cols-1 g-4">
+        {% for item in student_answers %}
+          <div class="col">
+            <div class="card border-0 shadow-sm {% if item.is_correct %}border-success{% else %}border-danger{% endif %}">
+              <div class="card-body">
+                <h6 class="fw-semibold mb-3">{{ loop.index }}. {{ item.question }}</h6>
+
+                {% for option in item.options %}
+                  {% set option_index = loop.index %}
+                  {% set option_label = 'Option ' ~ option_index %}
+                  <div class="form-check mb-2">
+                    <input class="form-check-input" type="radio" disabled
+                           {% if item.selected_answer == option_label %}checked{% endif %}
+                           {% if item.correct_answer == option_label %}style="border: 2px solid green;"{% endif %}>
+                    <label class="form-check-label">
+                      {{ option }}
+                      {% if item.correct_answer == option_label %}
+                        <span class="text-success fw-semibold"> (Correct Answer)</span>
+                      {% elif item.selected_answer == option_label %}
+                        <span class="text-danger"> (Your Choice)</span>
+                      {% endif %}
+                    </label>
+                  </div>
+                {% endfor %}
+
+                <div class="mt-2">
+                  {% if item.is_correct %}
+                    <span class="badge bg-success">✔ Correct</span>
+                  {% else %}
+                    <span class="badge bg-danger">✖ Incorrect</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  {% else %}
+    <!-- User has not submitted: show test form -->
+    <form method="POST" action="/submit-assignment/{{ test[0] }}" class="mt-4">
+      <div class="row row-cols-1 g-4">
+        {% for q in questions %}
+          <div class="col">
+            <div class="card shadow-sm border-0">
+              <div class="card-body">
+                <h6 class="fw-semibold mb-3">{{ loop.index }}. {{ q[1] }}</h6>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="radio" name="q{{ loop.index }}" id="q{{ loop.index }}opt1" value="Option 1" required>
+                  <label class="form-check-label" for="q{{ loop.index }}opt1">
+                    {{ q[2] }}
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="radio" name="q{{ loop.index }}" id="q{{ loop.index }}opt2" value="Option 2">
+                  <label class="form-check-label" for="q{{ loop.index }}opt2">
+                    {{ q[3] }}
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="radio" name="q{{ loop.index }}" id="q{{ loop.index }}opt3" value="Option 3">
+                  <label class="form-check-label" for="q{{ loop.index }}opt3">
+                    {{ q[4] }}
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="text-end mt-4">
+        <button type="submit" class="btn btn-success btn-lg px-4">
+          ✅ Submit Answers
+        </button>
+      </div>
+    </form>
+  {% endif %}
+</main>
+
+{% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

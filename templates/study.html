@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f1f3f9;
+      font-family: 'Segoe UI', sans-serif;
+      padding-top: 56px; /* height of topbar */
+    }
+    .topbar {
+      height: 56px;
+      background: #343a40;
+    }
+    .topbar .navbar-brand {
+      color: #ffc107;
+      font-weight: bold;
+    }
+    .topbar .nav-link, .topbar .navbar-text {
+      color: #ccc;
+    }
+    .sidebar {
+      background: #343a40;
+      color: #ccc;
+      height: calc(100vh - 56px);
+      position: fixed;
+      top: 56px;
+      left: 0;
+      width: 200px;
+      padding-top: 1rem;
+    }
+    .sidebar .nav-link {
+      color: #ccc;
+      padding: .5rem 1rem;
+    }
+    .sidebar .nav-link:hover {
+      background: #495057;
+      color: #fff;
+    }
+    .content {
+      margin-left: 0;
+    }
+    @media(min-width: 992px) {
+      .content { margin-left: 200px; }
+      .offcanvas-lg { display: none; }
+    }
+    .card {
+      border: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+      border-radius: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <nav class="navbar navbar-dark topbar fixed-top">
+    <div class="container-fluid">
+      <button class="btn btn-dark d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+<a class="navbar-brand ms-2" href="/index">
+ {% if user.usertype == 'admin' %}
+  Admin Portal
+{% elif user.usertype == 'lecturer' %}
+  Lecturer Portal
+{% else %}
+  Student Portal
+{% endif %}
+
+</a>
+      <div class="dropdown ms-auto me-3">
+        <a class="navbar-text dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          {{ user.name }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="/logout">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start offcanvas-lg sidebar" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header d-lg-none">
+      <h5 class="offcanvas-title text-warning">Menu</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      <nav class="nav flex-column">
+       <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+
+        <a class="nav-link" href="/logout">🚪 Logout</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Static Sidebar for lg+ -->
+  <div class="d-none d-lg-block sidebar">
+    <nav class="nav flex-column">
+      <a class="nav-link" href="/index">🏠 Home</a>
+{% if user.usertype == 'user' or user.usertype == 'lecturer' %}
+  <a class="nav-link" href="/courses">📚 Courses</a>
+{% endif %}
+<a class="nav-link" href="/results">📄 Results</a>
+<a class="nav-link" href="/study">📖 Study</a>
+{% if user.usertype == 'admin' %}
+<a class="nav-link" href="/users">👥 Users</a>
+{% endif %}
+<a class="nav-link" href="/logout">🚪 Logout</a>
+
+    </nav>
+  </div>
+
+
+<!-- Main Content for everyone -->
+<main class="content p-4">
+  <div class="container">
+    <div class="mb-4">
+      <h3>Welcome, {{ user.name }} 👋</h3>
+    </div>
+
+    <!-- Upload Form -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h4 class="card-title">📄 Generate Multiple Choice Questions</h4>
+        <form method="POST" action="/study-questions" enctype="multipart/form-data">
+          <input type="hidden" name="mode" value="study">
+          <div class="mb-3">
+            <label for="pdfUpload" class="form-label fw-semibold">Upload PDF</label>
+            <input type="file" class="form-control" id="pdfUpload" name="pdf" required>
+          </div>
+          <div class="mb-3">
+            <label for="numQuestions" class="form-label fw-semibold">Number of Questions</label>
+            <input type="number" class="form-control" id="numQuestions" name="num_questions" min="1" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Generate</button>
+        </form>
+      </div>
+    </div>
+
+    {% if questions %}
+    <!-- Quiz Section -->
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h5 class="card-title">🧠 Quiz Mode</h5>
+
+        <textarea id="raw-questions" class="d-none">{{ questions|e }}</textarea>
+        <form id="quiz-form" data-test-id="{{ test_id }}">
+          <div id="quiz-container"></div>
+          <button type="submit" class="btn btn-success mt-3">Submit Quiz</button>
+        </form>
+
+        <div id="quiz-results" class="mt-4 d-none">
+          <div id="quiz-score" class="alert alert-info fw-bold"></div>
+          <h5 class="mt-3">📘 Recap</h5>
+          <div id="quiz-recap"></div>
+        </div>
+      </div>
+    </div>
+
+<script>
+  const raw = document.getElementById('raw-questions').value;
+  const quizContainer = document.getElementById('quiz-container');
+  const quizForm = document.getElementById('quiz-form');
+  const resultsDiv = document.getElementById('quiz-results');
+  const scoreDiv = document.getElementById('quiz-score');
+  const recapDiv = document.getElementById('quiz-recap');
+  const testId = quizForm.dataset.testId;
+
+  const questions = raw.trim().split("###").map((block, idx) => {
+    const lines = block.trim().split("\n").filter(l => l.trim() !== "");
+    const question = lines[0];
+    const answerLine = lines.find(line => line.startsWith("Answer:"));
+    const correctLetter = answerLine ? answerLine.split("Answer:")[1].trim().toUpperCase() : null;
+    const options = lines.slice(1).filter(l => !l.startsWith("Answer:"));
+    return {
+      id: idx + 1,
+      question,
+      options,
+      correctLetter
+    };
+  }).filter(q => q.correctLetter);
+
+  questions.forEach((q, index) => {
+    const qDiv = document.createElement("div");
+    qDiv.className = "mb-4 p-3 border rounded bg-light";
+
+    const qText = document.createElement("p");
+    qText.innerHTML = `<strong>Q${index + 1}: ${q.question}</strong>`;
+    qDiv.appendChild(qText);
+
+    q.options.forEach(opt => {
+      const wrapper = document.createElement("div");
+      wrapper.className = "form-check";
+
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = `q${index}`;
+      radio.value = opt.trim().charAt(0); // e.g., "A"
+      radio.className = "form-check-input";
+      radio.id = `q${index}-${opt.trim().charAt(0)}`;
+
+      const label = document.createElement("label");
+      label.className = "form-check-label";
+      label.setAttribute("for", radio.id);
+      label.innerText = opt;
+
+      wrapper.appendChild(radio);
+      wrapper.appendChild(label);
+      qDiv.appendChild(wrapper);
+    });
+
+    quizContainer.appendChild(qDiv);
+  });
+
+  quizForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    let score = 0;
+    recapDiv.innerHTML = "";
+
+    const answersToSubmit = [];
+
+    questions.forEach((q, index) => {
+      const selectedInput = quizForm.querySelector(`input[name="q${index}"]:checked`);
+      const selected = selectedInput ? selectedInput.value : null;
+      const correct = q.correctLetter;
+
+      const selectedOption = q.options.find(opt => opt.trim().startsWith(selected + ".")) || "";
+      const correctOption = q.options.find(opt => opt.trim().startsWith(correct + ".")) || "";
+
+      const isCorrect = selected === correct;
+
+      const recapItem = document.createElement("div");
+      recapItem.className = "mb-3 p-3 border rounded";
+      recapItem.innerHTML = `
+        <p><strong>Q${index + 1}: ${q.question}</strong></p>
+        <p>Your Answer: 
+          <span class="${isCorrect ? 'text-success' : 'text-danger'}">
+            ${selected ? `${selected} : ${selectedOption.slice(3).trim()}` : 'No Answer'}
+          </span>
+        </p>
+        <p>Correct Answer: 
+          <span class="text-success">${correct} : ${correctOption.slice(3).trim()}</span>
+        </p>
+      `;
+      recapDiv.appendChild(recapItem);
+
+      if (isCorrect) score++;
+
+      // Save full details for backend
+      answersToSubmit.push({
+        question_text: q.question,
+        correct_letter: correct,
+        correct_option: correctOption.slice(3).trim(),
+        selected_letter: selected,
+        selected_option: selectedOption.slice(3).trim(),
+        is_correct: isCorrect
+      });
+    });
+
+    const total = questions.length;
+    const percent = ((score / total) * 100).toFixed(1);
+    scoreDiv.textContent = `✅ You got ${score} out of ${total} correct (${percent}%).`;
+    quizForm.classList.add("d-none");
+    resultsDiv.classList.remove("d-none");
+
+    // Send submission to backend
+    fetch('/submit-quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        test_id: testId,
+        answers: answersToSubmit
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      console.log("Submission response:", data);
+    })
+    .catch(err => {
+      console.error("Submission error:", err);
+    });
+  });
+</script>
+
+    {% endif %}
+  </div>
+
+  {% if quiz_history %}
+<div class="card shadow-sm mt-5">
+  <div class="card-body">
+    <h4 class="card-title">📊 Quiz History</h4>
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover mt-3">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Question</th>
+            <th>Your Answer</th>
+            <th>Correct Answer</th>
+            <th>✅ Correct?</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in quiz_history %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ row[0] }}</td>
+            <td>{{ row[3] }} : {{ row[4] }}</td>
+            <td>{{ row[1] }} : {{ row[2] }}</td>
+            <td>
+              {% if row[5] %}
+                <span class="badge bg-success">Yes</span>
+              {% else %}
+                <span class="badge bg-danger">No</span>
+              {% endif %}
+            </td>
+            <td>{{ row[6] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+</main>
+
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
