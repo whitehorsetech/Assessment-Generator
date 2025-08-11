@@ -10,7 +10,22 @@ from contextlib import contextmanager
 
 home_bp = Blueprint('home', __name__)
 
-client = OpenAI(api_key="***REMOVED***")
+def get_api_key():
+    conn = sqlite3.connect('database.db')  # Adjust path if needed
+    c = conn.cursor()
+    c.execute("SELECT key FROM api_keys WHERE service_name = ?", ("openai",))
+    row = c.fetchone()
+    conn.close()
+    if row:
+        return row[0]
+    else:
+        raise ValueError("API key not found in database")
+
+# Fetch the API key from the database
+api_key = get_api_key()
+
+# Initialize OpenAI client with the key from DB
+client = OpenAI(api_key=api_key)
 
 # Database connection context manager
 @contextmanager
